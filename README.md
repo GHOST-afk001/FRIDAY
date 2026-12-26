@@ -98,7 +98,8 @@ Wake runtime/model files are intentionally not committed to Git because they are
 
 ## Limitations that are deliberately not hidden
 
-- The currently bundled public wake model is **Hey Friday**, not a guaranteed single-word **Friday** model. Exact one-word wake behavior needs a model trained for that exact phrase.
+- The currently bundled public wake model is **Hey Friday** only. Single-word **Friday** and **baabu** are not supported by the bundled model; each needs a compatible model trained for that exact phrase.
+- Kokoro hf_alpha model weights/runtime are not bundled in this repository. Speech currently uses Android's installed TTS engine; an offline female voice is selected only when the device exposes a matching local voice.
 - Exact owner-only speaker authentication is not claimed yet. A real speaker-verification model and enrollment/anti-spoof evaluation are still required before treating voice identity as strong authentication.
 - Exact reproduction of a supplied female voice sample is not claimed. Android TTS can match the requested character (female, calm, controlled, assistant-like), but exact voice identity requires a compatible voice model and licensing.
 - Live web research is not automatically guaranteed by the Gemini fallback. Current information should be routed through an explicit web/search tool in a later agent layer rather than pretending model knowledge is live.
