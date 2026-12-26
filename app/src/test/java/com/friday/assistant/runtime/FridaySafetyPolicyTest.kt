@@ -18,6 +18,10 @@ class FridaySafetyPolicyTest {
         assertFalse(FridaySafetyPolicy.requiresConfirmation(FridayAction.AccessibilityCommand("click search")))
     }
 
+    @Test fun coordinateTapRequiresConfirmation() {
+        assertTrue(FridaySafetyPolicy.requiresConfirmation(FridayAction.AccessibilityCommand("tap 120 240")))
+    }
+
     @Test fun sendClickIsGuarded() {
         assertTrue(FridaySafetyPolicy.requiresConfirmation(FridayAction.AccessibilityCommand("click send")))
     }
