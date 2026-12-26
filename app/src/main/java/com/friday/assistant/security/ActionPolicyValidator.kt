@@ -1,6 +1,7 @@
 package com.friday.assistant.security
 
 import com.friday.assistant.commands.FridayAction
+import com.friday.assistant.runtime.FridaySafetyPolicy
 
 /**
  * Validates local actions immediately before execution.
@@ -25,12 +26,12 @@ class ActionPolicyValidator {
             if (normalized.count { it.isDigit() } !in 7..15) {
                 Outcome.Rejected("The phone number does not look valid.")
             } else {
-                Outcome.RequiresConfirmation(action.copy(number = normalized), "I need your confirmation before opening the dialer.")
+                Outcome.RequiresConfirmation(action.copy(number = normalized), "Please confirm the phone call before I place it.")
             }
         }
         is FridayAction.DialContact -> {
             if (action.name.trim().isBlank()) Outcome.Rejected("I need a contact name before calling.")
-            else Outcome.RequiresConfirmation(action, "I need your confirmation before opening the dialer.")
+            else Outcome.RequiresConfirmation(action, "Please confirm the call before I place it.")
         }
         is FridayAction.SmsContact -> {
             val name = action.name.trim()
@@ -41,7 +42,7 @@ class ActionPolicyValidator {
                 body.length > 4000 -> Outcome.Rejected("That message is too long for a safe SMS hand-off.")
                 else -> Outcome.RequiresConfirmation(
                     action.copy(name = name, message = body),
-                    "I need your confirmation before opening the SMS composer."
+                    "Please confirm before I send this message."
                 )
             }
         }
@@ -49,8 +50,11 @@ class ActionPolicyValidator {
             val command = action.command.trim()
             when {
                 command.isBlank() -> Outcome.Rejected("I need an automation command before controlling another app.")
-                command.startsWith("whatsapp_message|") -> Outcome.Approved(action)
-                else -> Outcome.RequiresConfirmation(action, "I need your confirmation before controlling another app's visible UI.")
+                FridaySafetyPolicy.requiresConfirmation(action) -> Outcome.RequiresConfirmation(
+                    action,
+                    "Please confirm before I perform that sensitive UI action."
+                )
+                else -> Outcome.Approved(action)
             }
         }
         else -> Outcome.Approved(action)

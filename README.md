@@ -8,6 +8,7 @@ FRIDAY is a phone-first Android personal assistant designed for Hindi, Hinglish 
 - **Wake word:** the build downloads the `hey_friday.onnx` model and the Voicute Android inference runtime; the model runs locally after installation.
 - **Strict microphone ownership:** FRIDAY never intentionally runs its ONNX `AudioRecord` wake listener and Android `SpeechRecognizer` at the same time. Wake detection is paused and the `AudioRecord` is released before speech recognition starts; the wake detector is restarted only after the speech recognizer is destroyed.
 - **Speech:** Android `SpeechRecognizer` is used only after invocation. It is not used as an always-on wake loop, and FRIDAY requests offline recognition when the installed recognition service supports it.
+- **Offline local mode:** onboarding can enter FRIDAY without an AI API key. Deterministic phone commands, local memory, alarms/timers and supported device actions run before any AI-provider check; open-ended AI requests require a configured provider.
 - **Natural local commands:** time/date, timers, alarms, flashlight, volume, common apps, Maps locations/routes, dialer, and SMS compose.
 - **Typed actions:** device actions are represented by the sealed `FridayAction` model before the Android execution layer runs them.
 - **Online intelligence:** optional Gemini 3.6 Flash provider with a user-supplied API key. No key is embedded in source or APK.
@@ -98,7 +99,8 @@ Wake runtime/model files are intentionally not committed to Git because they are
 
 ## Limitations that are deliberately not hidden
 
-- The currently bundled public wake model is **Hey Friday**, not a guaranteed single-word **Friday** model. Exact one-word wake behavior needs a model trained for that exact phrase.
+- The currently bundled public wake model is **Hey Friday** only. Single-word **Friday** and **baabu** are not supported by the bundled model; each needs a compatible model trained for that exact phrase.
+- Kokoro hf_alpha model weights/runtime are not bundled in this repository. Speech currently uses Android's installed TTS engine; an offline female voice is selected only when the device exposes a matching local voice.
 - Exact owner-only speaker authentication is not claimed yet. A real speaker-verification model and enrollment/anti-spoof evaluation are still required before treating voice identity as strong authentication.
 - Exact reproduction of a supplied female voice sample is not claimed. Android TTS can match the requested character (female, calm, controlled, assistant-like), but exact voice identity requires a compatible voice model and licensing.
 - Live web research is not automatically guaranteed by the Gemini fallback. Current information should be routed through an explicit web/search tool in a later agent layer rather than pretending model knowledge is live.

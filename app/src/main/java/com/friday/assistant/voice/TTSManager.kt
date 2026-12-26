@@ -8,7 +8,11 @@ import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
-/** Crash-safe Android TTS wrapper for mixed Hindi + Indian English speech. */
+/**
+ * Uses Android's installed TTS engine with Hindi/English script segmentation.
+ * The project does not bundle Kokoro model weights, so this deliberately avoids
+ * advertising a local neural voice that is not actually available.
+ */
 class TTSManager(context: Context, private val onUnavailable: () -> Unit) : TextToSpeech.OnInitListener {
     private val appContext = context.applicationContext
     private val lock = Any()
@@ -56,12 +60,11 @@ class TTSManager(context: Context, private val onUnavailable: () -> Unit) : Text
             queued?.second?.let { callback -> mainHandler.post(callback) }
             return
         }
-
         runCatching {
-            tts?.setSpeechRate(0.88f)
+            tts?.setSpeechRate(0.92f)
             tts?.setPitch(1.0f)
         }
-        queued?.let { speakNow(it.first, it.second, speechGeneration.incrementAndGet()) }
+        queued?.let { speak(it.first, it.second) }
     }
 
     fun speak(text: String, onDone: () -> Unit = {}) {
@@ -76,33 +79,41 @@ class TTSManager(context: Context, private val onUnavailable: () -> Unit) : Text
                 return
             }
             completionCallbacks.clear()
+            pending = null
+        }
+
+        speakAndroid(text, onDone, generation)
+    }
+
+    private fun speakAndroid(text: String, onDone: () -> Unit, generation: Long) {
+        val engine = synchronized(lock) {
+            if (destroyed) return
             if (!ready) {
                 pending = text to onDone
                 return
             }
-        }
-        runCatching { tts?.stop() }
-        speakNow(text, onDone, generation)
-    }
-
-    private fun speakNow(text: String, onDone: () -> Unit, generation: Long) {
-        val engine = synchronized(lock) { if (destroyed || !ready) return else tts }
-        if (engine == null) {
-            mainHandler.post { if (speechGeneration.get() == generation) onDone() }
+            tts
+        } ?: run {
+            mainHandler.post(onDone)
             return
         }
+
+        runCatching { engine.stop() }
         val segments = splitByScript(text)
         speakSegment(engine, segments, 0, onDone, generation)
     }
 
-    private fun speakSegment(engine: TextToSpeech, segments: List<String>, index: Int, onDone: () -> Unit, generation: Long) {
-        if (speechGeneration.get() != generation) return
+    private fun speakSegment(
+        engine: TextToSpeech,
+        segments: List<String>,
+        index: Int,
+        onDone: () -> Unit,
+        generation: Long
+    ) {
+        if (speechGeneration.get() != generation || destroyed) return
         if (index >= segments.size) {
             mainHandler.post { if (speechGeneration.get() == generation && !destroyed) onDone() }
             return
-        }
-        synchronized(lock) {
-            if (destroyed || speechGeneration.get() != generation) return
         }
 
         val segment = segments[index]
@@ -124,11 +135,14 @@ class TTSManager(context: Context, private val onUnavailable: () -> Unit) : Text
         synchronized(lock) {
             if (destroyed || speechGeneration.get() != generation) return
             completionCallbacks[utteranceId] = {
-                if (speechGeneration.get() == generation && !destroyed) speakSegment(engine, segments, index + 1, onDone, generation)
+                if (speechGeneration.get() == generation && !destroyed) {
+                    speakSegment(engine, segments, index + 1, onDone, generation)
+                }
             }
         }
-        val queueMode = if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-        val result = runCatching { engine.speak(segment, queueMode, null, utteranceId) }.getOrDefault(TextToSpeech.ERROR)
+        val mode = if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+        val result = runCatching { engine.speak(segment, mode, null, utteranceId) }
+            .getOrDefault(TextToSpeech.ERROR)
         if (result != TextToSpeech.SUCCESS) complete(utteranceId)
     }
 
@@ -163,16 +177,16 @@ class TTSManager(context: Context, private val onUnavailable: () -> Unit) : Text
     }
 
     fun shutdown() {
-        val engine = synchronized(lock) {
+        synchronized(lock) {
             if (destroyed) return
             destroyed = true
             ready = false
             pending = null
             completionCallbacks.clear()
             speechGeneration.incrementAndGet()
-            tts.also { tts = null }
         }
-        runCatching { engine?.stop() }
-        runCatching { engine?.shutdown() }
+        runCatching { tts?.stop() }
+        runCatching { tts?.shutdown() }
+        tts = null
     }
 }
