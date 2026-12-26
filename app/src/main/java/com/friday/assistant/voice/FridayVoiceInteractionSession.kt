@@ -45,7 +45,9 @@ class FridayVoiceInteractionSession(private val appContext: Context) : VoiceInte
         setUiEnabled(false)
         launcher = AppLauncher(appContext)
         processor = FridayCommandProcessor()
-        tts = TTSManager(appContext) {}
+        tts = TTSManager(appContext) {
+            FridayRuntime.update("TTS UNAVAILABLE", "Android text-to-speech engine could not initialize; spoken replies may be unavailable", false)
+        }
     }
 
     override fun onShow(args: Bundle?, showFlags: Int) {
