@@ -429,21 +429,35 @@ class FridayAgent(context: Context) {
             val name = run.groupValues[1].trim()
             val commands = routines.get(name)
             if (commands.isEmpty()) return "Boss, $name naam ki koi routine nahi mili."
-            var completed = 0
-            for (command in commands) {
+
+            // Preflight every step before executing anything so a sensitive step
+            // cannot leave a routine half-completed before confirmation.
+            val planned = mutableListOf<FridayAction>()
+            for ((index, command) in commands.withIndex()) {
                 val result = local.process(command)
                 val action = result.action
-                if (action != null && FridaySafetyPolicy.requiresConfirmation(action)) {
-                    return "Boss, routine $name step ${completed + 1} par confirmation required hai: ${result.text}"
+                if (action == null) {
+                    if (result.handledLocally) continue
+                    return "Boss, routine $name step \${index + 1} supported local action nahi hai: $command"
                 }
-                if (action == null) continue
-                if (action is FridayAction.Weather) return "Boss, routine $name weather step par ruk gayi; weather ko routine ke andar abhi execute nahi karungi."
-                if (!runCatching { launcher.launch(action) }.getOrDefault(false)) {
-                    return "Boss, routine $name step ${completed + 1} complete nahi ho paaya."
+                if (action is FridayAction.Weather || action is FridayAction.News || action is FridayAction.AnalyzeMood) {
+                    return "Boss, routine $name step \${index + 1} external data action hai; ise routine mein abhi execute nahi karungi."
                 }
-                completed++
+                planned += action
             }
-            return "Done Boss. Routine $name ke $completed steps complete ho gaye."
+            if (planned.isEmpty()) return "Boss, routine $name mein koi executable action nahi mila."
+            val plan = if (planned.size == 1) planned.first() else FridayAction.Sequence(planned)
+            if (FridaySafetyPolicy.requiresConfirmation(plan)) {
+                pendingConfirmation = plan
+                pendingConfirmationAt = System.currentTimeMillis()
+                return "Boss, routine $name mein sensitive action hai. Koi step execute nahi hua. Continue karne ke liye yes, cancel karne ke liye no boliye."
+            }
+            for ((index, action) in planned.withIndex()) {
+                if (!runCatching { launcher.launch(action) }.getOrDefault(false)) {
+                    return "Boss, routine $name step \${index + 1} complete nahi ho paaya. Main aage ke steps nahi chalaungi."
+                }
+            }
+            return "Done Boss. Routine $name ke \${planned.size} steps Android ko hand off kar diye."
         }
         if (raw.lowercase(Locale.ROOT) in setOf("list routines", "show routines", "meri routines", "routines dikhao")) {
             val names = routines.names()
