@@ -81,6 +81,14 @@ class FridayCommandProcessorTest {
         assertEquals(FridayAction.Calculator, result.action)
     }
 
+    @Test fun naturalHinglishWhatsAppMessageRequiresConfirmation() {
+        val result = processor.process("Rahul ko WhatsApp par message karo ki main 10 minute late hoon")
+        assertTrue(result.handledLocally)
+        assertTrue(result.needsConfirmation)
+        assertTrue(result.action is FridayAction.AccessibilityCommand)
+        assertTrue((result.action as FridayAction.AccessibilityCommand).command.startsWith("whatsapp_message|Rahul|"))
+    }
+
     @Test fun callCommandRequiresConfirmationAndOpensDialerAction() {
         val result = processor.process("call Rahul")
         assertTrue(result.needsConfirmation)
