@@ -99,9 +99,11 @@ class AppLauncher(private val context: Context) {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val down = android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, keyCode)
         val up = android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, keyCode)
-        val downAccepted = audio.dispatchMediaKeyEvent(down)
-        val upAccepted = audio.dispatchMediaKeyEvent(up)
-        return downAccepted || upAccepted
+        audio.dispatchMediaKeyEvent(down)
+        audio.dispatchMediaKeyEvent(up)
+        // AudioManager exposes no acceptance result for this API; this only
+        // reports that the media-key hand-off was attempted without exception.
+        return true
     }
 
     private fun openCalendar(): Boolean = start(Intent(Intent.ACTION_VIEW).apply { data = CalendarContract.CONTENT_URI })
