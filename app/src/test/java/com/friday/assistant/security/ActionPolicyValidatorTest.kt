@@ -58,6 +58,12 @@ class ActionPolicyValidatorTest {
     }
 
     @Test
+    fun whatsappMessageSubmissionRequiresConfirmation() {
+        val result = policy.validate(FridayAction.AccessibilityCommand("whatsapp_message|Rahul|hello"))
+        assertIs<ActionPolicyValidator.Outcome.RequiresConfirmation>(result)
+    }
+
+    @Test
     fun ordinaryActionsRemainApproved() {
         val result = policy.validate(FridayAction.YouTube)
         assertIs<ActionPolicyValidator.Outcome.Approved>(result)
