@@ -5,6 +5,8 @@ object FridayAutomation {
     fun isConnected(): Boolean = FridayAccessibilityService.isConnected()
 
     fun openQuickSettings(): Boolean = FridayAccessibilityService.openQuickSettings()
+    fun openQuickSettingsAndSet(labels: List<String>, desiredEnabled: Boolean): Boolean =
+        FridayAccessibilityService.openQuickSettingsAndSet(labels, desiredEnabled)
     fun setQuickSetting(labels: List<String>, desiredEnabled: Boolean): Boolean = FridayAccessibilityService.setQuickSetting(labels, desiredEnabled)
     fun clickVisibleText(text: String): Boolean = FridayAccessibilityService.clickText(text)
     fun scroll(direction: String): Boolean = FridayAccessibilityService.scroll(direction)
