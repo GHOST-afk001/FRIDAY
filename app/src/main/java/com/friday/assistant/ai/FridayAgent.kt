@@ -438,10 +438,10 @@ class FridayAgent(context: Context) {
                 val action = result.action
                 if (action == null) {
                     if (result.handledLocally) continue
-                    return "Boss, routine $name step \${index + 1} supported local action nahi hai: $command"
+                    return "Boss, routine $name step ${index + 1} supported local action nahi hai: $command"
                 }
                 if (action is FridayAction.Weather || action is FridayAction.News || action is FridayAction.AnalyzeMood) {
-                    return "Boss, routine $name step \${index + 1} external data action hai; ise routine mein abhi execute nahi karungi."
+                    return "Boss, routine $name step ${index + 1} external data action hai; ise routine mein abhi execute nahi karungi."
                 }
                 planned += action
             }
@@ -454,10 +454,10 @@ class FridayAgent(context: Context) {
             }
             for ((index, action) in planned.withIndex()) {
                 if (!runCatching { launcher.launch(action) }.getOrDefault(false)) {
-                    return "Boss, routine $name step \${index + 1} complete nahi ho paaya. Main aage ke steps nahi chalaungi."
+                    return "Boss, routine $name step ${index + 1} complete nahi ho paaya. Main aage ke steps nahi chalaungi."
                 }
             }
-            return "Done Boss. Routine $name ke \${planned.size} steps Android ko hand off kar diye."
+            return "Done Boss. Routine $name ke ${planned.size} steps Android ko hand off kar diye."
         }
         if (raw.lowercase(Locale.ROOT) in setOf("list routines", "show routines", "meri routines", "routines dikhao")) {
             val names = routines.names()
