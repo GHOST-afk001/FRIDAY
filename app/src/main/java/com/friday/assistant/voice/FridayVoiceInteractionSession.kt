@@ -10,6 +10,7 @@ import com.friday.assistant.commands.AppLauncher
 import com.friday.assistant.commands.FridayAction
 import com.friday.assistant.commands.FridayCommandProcessor
 import com.friday.assistant.runtime.FridayRuntime
+import com.friday.assistant.runtime.FridaySafetyPolicy
 import com.friday.assistant.security.ActionPolicyValidator
 import com.friday.assistant.security.ActionResultValidator
 import com.friday.assistant.weather.FridayWeatherService
@@ -119,7 +120,7 @@ class FridayVoiceInteractionSession(private val appContext: Context) : VoiceInte
             if (action != null) {
                 when (val outcome = policy.validate(action)) {
                     is ActionPolicyValidator.Outcome.Approved -> {
-                        if (local.needsConfirmation) {
+                        if (FridaySafetyPolicy.requiresConfirmation(outcome.action)) {
                             pendingConfirmation = outcome.action
                             armConfirmationExpiry()
                             respond("${local.text} Kya main ise kar doon, Boss?", finish = false)
