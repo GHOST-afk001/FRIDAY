@@ -150,7 +150,7 @@ class AppLauncher(private val context: Context) {
         if (FridayAutomation.isConnected()) {
             val labels = when (kind) {
                 "wifi" -> listOf("Wi-Fi", "WiFi", "वाई-फाई", "वाईफाई")
-                "mobile data" -> listOf("Mobile data", "Mobile Data", "मोबाइल डेटा", "Data")
+                "mobile data" -> listOf("Mobile data", "Mobile Data", "मोबाइल डेटा", "Cellular data")
                 else -> listOf("Power saving", "Power saving mode", "Battery saver", "Power Saver", "पावर सेविंग", "बैटरी सेवर")
             }
             if (FridayAutomation.openQuickSettingsAndSet(labels, enabled)) return true
