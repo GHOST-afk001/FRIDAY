@@ -23,16 +23,17 @@ class FridayAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: android.view.accessibility.AccessibilityEvent?) {
-        val packageName = event?.packageName?.toString()
+        val currentEvent = event ?: return
+        val packageName = currentEvent.packageName?.toString()
         if (packageName != WHATSAPP_PACKAGE) {
-            if (event?.eventType == android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            if (currentEvent.eventType == android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                 pendingWhatsAppReply = null
                 pendingWhatsAppReplyAt = 0L
             }
             return
         }
-        if (event.eventType != android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-            event.eventType != android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
+        if (currentEvent.eventType != android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            currentEvent.eventType != android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
         val pending = pendingWhatsAppReply ?: return
         if (SystemClock.elapsedRealtime() - pendingWhatsAppReplyAt > WHATSAPP_REPLY_TIMEOUT_MS) {
             pendingWhatsAppReply = null
