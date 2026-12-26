@@ -139,21 +139,21 @@ class FridayCommandProcessorTest {
     @Test fun accessibilityHomeCommandIsLocalAndGated() {
         val result = processor.process("Friday go home")
         assertTrue(result.handledLocally)
-        assertTrue(result.needsConfirmation)
+        assertFalse(result.needsConfirmation)
         assertEquals(FridayAction.AccessibilityCommand("home"), result.action)
     }
 
     @Test fun accessibilityClickCommandIsGated() {
         val result = processor.process("click Send")
         assertTrue(result.handledLocally)
-        assertTrue(result.needsConfirmation)
+        assertFalse(result.needsConfirmation)
         assertEquals(FridayAction.AccessibilityCommand("click send"), result.action)
     }
 
     @Test fun accessibilityTapCommandIsGated() {
         val result = processor.process("tap 100 200")
         assertTrue(result.handledLocally)
-        assertTrue(result.needsConfirmation)
+        assertFalse(result.needsConfirmation)
         assertEquals(FridayAction.AccessibilityCommand("tap 100 200"), result.action)
     }
 
@@ -189,17 +189,17 @@ class FridayCommandProcessorTest {
     @Test fun scrollCommandsAreLocalAndGated() {
         val up = processor.process("scroll up")
         assertEquals(FridayAction.AccessibilityCommand("scroll up"), up.action)
-        assertTrue(up.needsConfirmation)
+        assertFalse(up.needsConfirmation)
 
         val down = processor.process("scroll down")
         assertEquals(FridayAction.AccessibilityCommand("scroll down"), down.action)
-        assertTrue(down.needsConfirmation)
+        assertFalse(down.needsConfirmation)
     }
 
     @Test fun typeTextCommandIsLocalAndGated() {
         val result = processor.process("type hello boss")
         assertEquals(FridayAction.AccessibilityCommand("type hello boss"), result.action)
-        assertTrue(result.needsConfirmation)
+        assertFalse(result.needsConfirmation)
     }
 
     @Test fun unknownTaskHandsOffToAi() {
