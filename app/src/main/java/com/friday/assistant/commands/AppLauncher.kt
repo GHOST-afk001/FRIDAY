@@ -13,8 +13,6 @@ import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
-import android.os.Handler
-import android.os.Looper
 import androidx.core.content.FileProvider
 import java.io.File
 import java.util.Calendar
@@ -219,15 +217,11 @@ class AppLauncher(private val context: Context) {
         val intent = Intent(Intent.ACTION_VIEW, uri).apply { setPackage("com.whatsapp") }
         val opened = start(intent) || start(Intent(Intent.ACTION_VIEW, uri))
         if (!opened) return false
-        scheduleWhatsAppReply(message, 1400L, 0)
+        // The accessibility service retries on WhatsApp window/content events.
+        // Do not add a second timer-based send: it could duplicate a message after
+        // the event-driven path has already tapped Send.
+        FridayAutomation.replyToWhatsApp(message)
         return true
-    }
-
-    private fun scheduleWhatsAppReply(message: String, delayMs: Long, attempt: Int) {
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (FridayAutomation.replyToWhatsApp(message)) return@postDelayed
-            if (attempt < 2) scheduleWhatsAppReply(message, 1400L, attempt + 1)
-        }, delayMs)
     }
 
     private fun callNumber(number: String): Boolean {
