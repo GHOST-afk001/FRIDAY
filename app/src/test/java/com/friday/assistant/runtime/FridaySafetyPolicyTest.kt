@@ -22,6 +22,14 @@ class FridaySafetyPolicyTest {
         assertTrue(FridaySafetyPolicy.requiresConfirmation(FridayAction.AccessibilityCommand("click send")))
     }
 
+    @Test fun whatsappMessageSubmissionIsGuarded() {
+        assertTrue(FridaySafetyPolicy.requiresConfirmation(FridayAction.AccessibilityCommand("whatsapp_message|Rahul|hello")))
+    }
+
+    @Test fun sendWordMustMatchAsAWholeWord() {
+        assertFalse(FridaySafetyPolicy.requiresConfirmation(FridayAction.AccessibilityCommand("click sender")))
+    }
+
     @Test fun callsRemainGuarded() {
         assertTrue(FridaySafetyPolicy.requiresConfirmation(FridayAction.DialContact("Rahul")))
     }
