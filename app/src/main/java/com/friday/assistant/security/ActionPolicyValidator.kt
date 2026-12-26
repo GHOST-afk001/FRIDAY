@@ -1,6 +1,7 @@
 package com.friday.assistant.security
 
 import com.friday.assistant.commands.FridayAction
+import com.friday.assistant.runtime.FridaySafetyPolicy
 
 /**
  * Validates local actions immediately before execution.
@@ -49,7 +50,7 @@ class ActionPolicyValidator {
             val command = action.command.trim()
             when {
                 command.isBlank() -> Outcome.Rejected("I need an automation command before controlling another app.")
-                requiresRiskyUiConfirmation(command) -> Outcome.RequiresConfirmation(
+                FridaySafetyPolicy.requiresConfirmation(action) -> Outcome.RequiresConfirmation(
                     action,
                     "Please confirm before I perform that sensitive UI action."
                 )
