@@ -151,7 +151,7 @@ class FridayCommandProcessor {
             normalized.startsWith("text ") && normalized.length > 5 -> "type ${normalized.substringAfter("text ").trim()}"
             else -> return null
         }
-        return FridayResponse("Ye automation action karne se pehle confirmation chahiye.", FridayAction.AccessibilityCommand(command), needsConfirmation = true)
+        return FridayResponse("Automation action kar rahi hoon.", FridayAction.AccessibilityCommand(command))
     }
 
     private fun isGreeting(c: String) = c == "hello" || c == "hello friday" || c == "hi friday" || c == "namaste" || c == "नमस्ते"
