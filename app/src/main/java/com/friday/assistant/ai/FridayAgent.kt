@@ -54,6 +54,8 @@ class FridayAgent(context: Context) {
     private val requestGeneration = AtomicLong(0L)
     @Volatile private var closed = false
     @Volatile private var activeRequest: Job? = null
+    @Volatile private var pendingConfirmation: FridayAction? = null
+    @Volatile private var pendingConfirmationAt: Long = 0L
     init {
         // Remove credentials for integrations intentionally retired from FRIDAY.
     }
@@ -74,6 +76,28 @@ class FridayAgent(context: Context) {
         if (closed) return
         FridayRuntime.update("UNDERSTANDING", "Checking local Android commands", true)
         memory.learnFromUserUtterance(input)
+
+        pendingConfirmation?.let { pending ->
+            if (System.currentTimeMillis() - pendingConfirmationAt > 45_000L) {
+                pendingConfirmation = null
+                pendingConfirmationAt = 0L
+            } else {
+                when (input.trim().lowercase(Locale.ROOT)) {
+                    "yes", "haan", "ha", "han", "okay", "ok", "kar do", "do it", "sure", "ji" -> {
+                        pendingConfirmation = null
+                        pendingConfirmationAt = 0L
+                        executeLocal(FridayResponse("Confirmed. Executing the requested action.", pending), input, callback, confirmed = true)
+                    }
+                    "no", "nahi", "nahin", "cancel", "mat karo", "nope", "nahi karo" -> {
+                        pendingConfirmation = null
+                        pendingConfirmationAt = 0L
+                        callback("Okay Boss, cancelled. I did not perform that action.", true)
+                    }
+                    else -> callback("Boss, this action is waiting for confirmation. Please say yes or no.", true)
+                }
+                return
+            }
+        }
 
         handleRememberRequest(input)?.let { answer ->
             remember("user", input)
@@ -271,7 +295,11 @@ class FridayAgent(context: Context) {
                 }
             }.getOrElse { JSONObject().put("status", "failed").put("message", "Keyless integration failed safely.") }
         }
-        if (result.needsConfirmation && (action == null || FridaySafetyPolicy.requiresConfirmation(action))) return JSONObject().put("status", "confirmation_required").put("message", result.text)
+        if (action != null && FridaySafetyPolicy.requiresConfirmation(action)) {
+            pendingConfirmation = action
+            pendingConfirmationAt = System.currentTimeMillis()
+            return JSONObject().put("status", "confirmation_required").put("message", "The action is waiting for the owner's explicit yes/no confirmation. Do not execute it yet.")
+        }
         if (action == null) return JSONObject().put("status", "handled").put("message", result.text)
         val launched = runCatching { launcher.launch(action) }.getOrDefault(false)
         FridayRuntime.update(if (launched) "HANDED OFF" else "ACTION FAILED", if (launched) "Android accepted the action hand-off; external completion is not verified." else "Android executor could not complete the requested action", launched)
@@ -287,7 +315,7 @@ class FridayAgent(context: Context) {
         }
     }
 
-    private fun executeLocal(result: FridayResponse, input: String, callback: (String, Boolean) -> Unit) {
+    private fun executeLocal(result: FridayResponse, input: String, callback: (String, Boolean) -> Unit, confirmed: Boolean = false) {
         remember("user", input)
         val action = result.action
         if (action is FridayAction.News || action is FridayAction.AnalyzeMood) {
@@ -315,8 +343,14 @@ class FridayAgent(context: Context) {
             }
             return
         }
-        val requiresConfirmation = result.needsConfirmation && (action == null || FridaySafetyPolicy.requiresConfirmation(action))
-        if (action != null && !requiresConfirmation) {
+        val requiresConfirmation = !confirmed && action != null && FridaySafetyPolicy.requiresConfirmation(action)
+        if (requiresConfirmation) {
+            pendingConfirmation = action
+            pendingConfirmationAt = System.currentTimeMillis()
+            val answer = "Boss, this action needs your confirmation. Say yes to continue or no to cancel."
+            remember("assistant", answer)
+            callback(answer, true)
+        } else if (action != null) {
             FridayRuntime.update("EXECUTING", "Running the requested Android action", true)
             val launched = runCatching { launcher.launch(action) }.getOrDefault(false)
             val answer = if (launched) result.text else "I couldn't complete that action on this phone, Boss."
