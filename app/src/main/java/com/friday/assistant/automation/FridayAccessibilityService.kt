@@ -100,6 +100,25 @@ class FridayAccessibilityService : AccessibilityService() {
     fun openNotifications(): Boolean = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
     fun openQuickSettings(): Boolean = performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
 
+    fun openQuickSettingsAndSet(labels: List<String>, desiredEnabled: Boolean): Boolean {
+        if (!openQuickSettings()) return false
+        fun attempt(remaining: Int) {
+            mainHandler.postDelayed({
+                if (!isConnected()) {
+                    FridayRuntime.update("SETTING NOT CHANGED", "Accessibility service disconnected before the tile could be controlled", false)
+                } else if (setQuickSetting(labels, desiredEnabled)) {
+                    FridayRuntime.update("SETTING ACTION ACCEPTED", "Quick Settings tile action was accepted; Android state change is not independently verified", true)
+                } else if (remaining > 0) {
+                    attempt(remaining - 1)
+                } else {
+                    FridayRuntime.update("SETTING NOT VERIFIED", "Quick Settings tile was not found or its state could not be read safely", false)
+                }
+            }, 450L)
+        }
+        attempt(3)
+        return true
+    }
+
     fun setQuickSetting(labels: List<String>, desiredEnabled: Boolean): Boolean {
         val root = rootInActiveWindow ?: return false
         val wanted = labels.map { it.trim().lowercase() }.filter { it.isNotBlank() }
@@ -236,6 +255,8 @@ class FridayAccessibilityService : AccessibilityService() {
         fun openRecents(): Boolean = instance?.openRecents() == true
         fun openNotifications(): Boolean = instance?.openNotifications() == true
         fun openQuickSettings(): Boolean = instance?.openQuickSettings() == true
+        fun openQuickSettingsAndSet(labels: List<String>, desiredEnabled: Boolean): Boolean =
+            instance?.openQuickSettingsAndSet(labels, desiredEnabled) == true
         fun setQuickSetting(labels: List<String>, desiredEnabled: Boolean): Boolean = instance?.setQuickSetting(labels, desiredEnabled) == true
         fun tap(x: Float, y: Float): Boolean = instance?.tap(x, y) == true
         fun scroll(direction: String): Boolean = instance?.scroll(direction) == true
