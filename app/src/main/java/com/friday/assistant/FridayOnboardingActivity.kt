@@ -60,7 +60,7 @@ class FridayOnboardingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         agent = FridayAgent(applicationContext)
         val completed = getSharedPreferences("friday_onboarding", MODE_PRIVATE).getBoolean("completed", false)
-        if (completed && (agent.hasApiKey() || agent.hasGroqKey() || agent.hasOpenRouterKey()) && isAssistantSelected()) {
+        if (completed && isAssistantSelected()) {
             openHud()
             return
         }
@@ -125,10 +125,6 @@ class FridayOnboardingActivity : ComponentActivity() {
     }.getOrDefault(false)
 
     private fun continueToFriday() {
-        if (!agent.hasApiKey() && !agent.hasGroqKey() && !agent.hasOpenRouterKey()) {
-            Toast.makeText(this, "Connect at least one AI brain first.", Toast.LENGTH_SHORT).show()
-            return
-        }
         if (!isAssistantSelected()) {
             Toast.makeText(this, "Pehle FRIDAY ko Android Assistant select kijiye. Hands-free wake usi bridge se start hota hai.", Toast.LENGTH_LONG).show()
             openAssistantRole()
@@ -237,7 +233,8 @@ class FridayOnboardingActivity : ComponentActivity() {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("SYSTEM BRIDGES", color = Color(0xFF35E8FF), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
 
-                            StatusRow("GEMINI BRAIN • PRIMARY", saved, if (saved) "CONNECTED" else "REQUIRED")
+                            StatusRow("LOCAL COMMAND ENGINE", true, "READY • NO API KEY REQUIRED")
+                            StatusRow("GEMINI BRAIN • PRIMARY", saved, if (saved) "CONNECTED" else "OPTIONAL")
                             StatusRow("GROQ BRAIN • SECONDARY", groqSaved, if (groqSaved) "CONNECTED" else "OPTIONAL")
                             StatusRow("OPENROUTER BRAIN • 3RD", openRouterSaved, if (openRouterSaved) "CONNECTED" else "OPTIONAL")
                             StatusRow("REST COUNTRIES", true, "NO KEY REQUIRED")
@@ -358,7 +355,7 @@ class FridayOnboardingActivity : ComponentActivity() {
                     Spacer(Modifier.height(10.dp))
                     Button(
                         onClick = ::continueToFriday,
-                        enabled = saved || groqSaved || openRouterSaved,
+                        enabled = true,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
@@ -366,7 +363,7 @@ class FridayOnboardingActivity : ComponentActivity() {
                     }
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        if (assistantSelected) "HANDS-FREE READY • SAY “FRIDAY” OR “HEY FRIDAY”" else "SELECT FRIDAY AS ASSISTANT FOR HANDS-FREE WAKE",
+                        if (assistantSelected) "HANDS-FREE READY • SAY “HEY FRIDAY”" else "SELECT FRIDAY AS ASSISTANT FOR HANDS-FREE WAKE",
                         color = if (assistantSelected) Color(0xFF4CFF9A) else Color(0xFF607985),
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
