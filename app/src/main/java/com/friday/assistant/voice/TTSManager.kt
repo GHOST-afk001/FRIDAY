@@ -5,24 +5,18 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Hybrid TTS: local Kokoro hf_alpha first, Android TTS as a safe fallback.
- * Kokoro synthesizes the response before playback so spoken audio does not break between chunks.
+ * Uses Android's installed TTS engine with Hindi/English script segmentation.
+ * The project does not bundle Kokoro model weights, so this deliberately avoids
+ * advertising a local neural voice that is not actually available.
  */
 class TTSManager(context: Context, private val onUnavailable: () -> Unit) : TextToSpeech.OnInitListener {
     private val appContext = context.applicationContext
     private val lock = Any()
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val kokoro = KokoroLocalTts(appContext)
     private var tts: TextToSpeech? = null
     private var ready = false
     private var destroyed = false
@@ -32,7 +26,6 @@ class TTSManager(context: Context, private val onUnavailable: () -> Unit) : Text
 
     init {
         initializeSafely()
-        scope.launch { kokoro.warmUp() }
     }
 
     private fun initializeSafely() {
@@ -89,18 +82,7 @@ class TTSManager(context: Context, private val onUnavailable: () -> Unit) : Text
             pending = null
         }
 
-        scope.launch {
-            val localWorked = runCatching { kokoro.speak(text) }.getOrDefault(false)
-            if (destroyed || speechGeneration.get() != generation) return@launch
-            if (localWorked) {
-                mainHandler.post { if (!destroyed && speechGeneration.get() == generation) onDone() }
-                return@launch
-            }
-            mainHandler.post {
-                if (destroyed || speechGeneration.get() != generation) return@post
-                speakAndroid(text, onDone, generation)
-            }
-        }
+        speakAndroid(text, onDone, generation)
     }
 
     private fun speakAndroid(text: String, onDone: () -> Unit, generation: Long) {
@@ -203,10 +185,8 @@ class TTSManager(context: Context, private val onUnavailable: () -> Unit) : Text
             completionCallbacks.clear()
             speechGeneration.incrementAndGet()
         }
-        scope.cancel()
         runCatching { tts?.stop() }
         runCatching { tts?.shutdown() }
         tts = null
-        kokoro.shutdown()
     }
 }
