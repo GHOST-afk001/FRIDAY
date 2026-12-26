@@ -14,10 +14,14 @@ object FridaySafetyPolicy {
 
     private fun requiresUiConfirmation(command: String): Boolean {
         val c = command.trim().lowercase(Locale.ROOT)
-        if (c.startsWith("type ") || c.startsWith("scroll ") || c.startsWith("swipe ")) return false
-        if (c == "back" || c == "home" || c == "recents") return false
+        if (c.startsWith("whatsapp_message|")) return true
+        if (c.startsWith("type ") || c.startsWith("text ") || c.startsWith("scroll ") || c.startsWith("swipe ")) return false
+        if (c == "back" || c == "home" || c == "recents" || c == "open notifications") return false
         if (c.startsWith("click ") || c.startsWith("tap ")) {
-            return listOf("send","submit","purchase","buy","pay","delete","remove","confirm","transfer","order","post","publish","logout").any(c::contains)
+            val target = c.substringAfter(' ').trim()
+            return listOf("send","submit","purchase","buy","pay","delete","remove","confirm","transfer","order","post","publish","logout").any { word ->
+                Regex("(?<![a-z0-9])" + Regex.escape(word) + "(?![a-z0-9])").containsMatchIn(target)
+            }
         }
         return false
     }
