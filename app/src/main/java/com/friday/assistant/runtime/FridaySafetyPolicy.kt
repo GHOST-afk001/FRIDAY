@@ -14,7 +14,7 @@ object FridaySafetyPolicy {
 
     private fun requiresUiConfirmation(command: String): Boolean {
         val c = command.trim().lowercase(Locale.ROOT)
-        if (c.startsWith("whatsapp_message|")) return true
+        if (c.startsWith("whatsapp_message|") || c.startsWith("tap ")) return true
         if (c.startsWith("type ") || c.startsWith("text ") || c.startsWith("scroll ") || c.startsWith("swipe ")) return false
         if (c == "back" || c == "home" || c == "recents" || c == "open notifications") return false
         if (c.startsWith("click ") || c.startsWith("tap ")) {
