@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import com.friday.assistant.runtime.FridayRuntime
 
@@ -22,11 +23,26 @@ class FridayAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: android.view.accessibility.AccessibilityEvent?) {
-        if (event?.packageName?.toString() != WHATSAPP_PACKAGE) return
+        val packageName = event?.packageName?.toString()
+        if (packageName != WHATSAPP_PACKAGE) {
+            if (event?.eventType == android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                pendingWhatsAppReply = null
+                pendingWhatsAppReplyAt = 0L
+            }
+            return
+        }
         if (event.eventType != android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
-        pendingWhatsAppReply?.let { reply ->
-            if (replyToWhatsApp(reply)) pendingWhatsAppReply = null
+        val pending = pendingWhatsAppReply ?: return
+        if (SystemClock.elapsedRealtime() - pendingWhatsAppReplyAt > WHATSAPP_REPLY_TIMEOUT_MS) {
+            pendingWhatsAppReply = null
+            pendingWhatsAppReplyAt = 0L
+            FridayRuntime.update("WHATSAPP REPLY EXPIRED", "WhatsApp was not ready in time; no message was sent by FRIDAY", false)
+            return
+        }
+        if (replyToWhatsApp(pending)) {
+            pendingWhatsAppReply = null
+            pendingWhatsAppReplyAt = 0L
         }
     }
 
@@ -244,7 +260,9 @@ class FridayAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val WHATSAPP_PACKAGE = "com.whatsapp"
+        private const val WHATSAPP_REPLY_TIMEOUT_MS = 12_000L
         @Volatile private var pendingWhatsAppReply: String? = null
+        @Volatile private var pendingWhatsAppReplyAt: Long = 0L
         @Volatile private var instance: FridayAccessibilityService? = null
 
         fun isConnected(): Boolean = instance != null
@@ -266,6 +284,7 @@ class FridayAccessibilityService : AccessibilityService() {
             val service = instance ?: return false
             return if (service.replyToWhatsApp(replyText)) true else {
                 pendingWhatsAppReply = replyText
+                pendingWhatsAppReplyAt = SystemClock.elapsedRealtime()
                 false
             }
         }
