@@ -77,8 +77,8 @@ class AppLauncher(private val context: Context) {
                 val command = action.command.trim()
                 if (command.startsWith("whatsapp_message|")) openWhatsAppMessage(command)
                 else {
-                    val result = FridayAutomation.tryExecute(command)
-                    if (result != null) true else {
+                    val executed = FridayAutomation.tryExecute(command)
+                    if (executed) true else {
                         FridayRuntime.update("AUTOMATION BLOCKED", "Enable FRIDAY Accessibility access in Android settings.", false)
                         false
                     }
