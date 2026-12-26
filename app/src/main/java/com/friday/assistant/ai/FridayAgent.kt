@@ -274,8 +274,8 @@ class FridayAgent(context: Context) {
         if (result.needsConfirmation && (action == null || FridaySafetyPolicy.requiresConfirmation(action))) return JSONObject().put("status", "confirmation_required").put("message", result.text)
         if (action == null) return JSONObject().put("status", "handled").put("message", result.text)
         val launched = runCatching { launcher.launch(action) }.getOrDefault(false)
-        FridayRuntime.update(if (launched) "VERIFIED" else "ACTION FAILED", if (launched) result.text.take(160) else "Android executor could not complete the requested action", launched)
-        return if (launched) JSONObject().put("status", "success").put("message", result.text)
+        FridayRuntime.update(if (launched) "HANDED OFF" else "ACTION FAILED", if (launched) "Android accepted the action hand-off; external completion is not verified." else "Android executor could not complete the requested action", launched)
+        return if (launched) JSONObject().put("status", "handed_off").put("message", "Android accepted the action hand-off, but completion is not verified. Report this distinction clearly.")
         else JSONObject().put("status", "failed").put("message", "The Android executor could not complete this action on the phone.")
     }
 
