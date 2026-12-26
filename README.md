@@ -8,6 +8,7 @@ FRIDAY is a phone-first Android personal assistant designed for Hindi, Hinglish 
 - **Wake word:** the build downloads the `hey_friday.onnx` model and the Voicute Android inference runtime; the model runs locally after installation.
 - **Strict microphone ownership:** FRIDAY never intentionally runs its ONNX `AudioRecord` wake listener and Android `SpeechRecognizer` at the same time. Wake detection is paused and the `AudioRecord` is released before speech recognition starts; the wake detector is restarted only after the speech recognizer is destroyed.
 - **Speech:** Android `SpeechRecognizer` is used only after invocation. It is not used as an always-on wake loop, and FRIDAY requests offline recognition when the installed recognition service supports it.
+- **Offline local mode:** onboarding can enter FRIDAY without an AI API key. Deterministic phone commands, local memory, alarms/timers and supported device actions run before any AI-provider check; open-ended AI requests require a configured provider.
 - **Natural local commands:** time/date, timers, alarms, flashlight, volume, common apps, Maps locations/routes, dialer, and SMS compose.
 - **Typed actions:** device actions are represented by the sealed `FridayAction` model before the Android execution layer runs them.
 - **Online intelligence:** optional Gemini 3.6 Flash provider with a user-supplied API key. No key is embedded in source or APK.
