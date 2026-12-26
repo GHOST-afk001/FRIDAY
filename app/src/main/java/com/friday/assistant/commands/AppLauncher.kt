@@ -153,9 +153,7 @@ class AppLauncher(private val context: Context) {
                 "mobile data" -> listOf("Mobile data", "Mobile Data", "मोबाइल डेटा", "Data")
                 else -> listOf("Power saving", "Power saving mode", "Battery saver", "Power Saver", "पावर सेविंग", "बैटरी सेवर")
             }
-            if (FridayAutomation.openQuickSettings()) {
-                if (FridayAutomation.setQuickSetting(labels, enabled)) return true
-            }
+            if (FridayAutomation.openQuickSettingsAndSet(labels, enabled)) return true
         }
         val intent = when (kind) {
             "wifi" -> Intent(Settings.ACTION_WIFI_SETTINGS)
