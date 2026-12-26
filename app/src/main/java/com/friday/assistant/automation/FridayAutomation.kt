@@ -49,7 +49,7 @@ object FridayAutomation {
                 val parts = text.substringAfter("tap ").trim().split(Regex("\\s+"))
                 if (parts.size != 2) return false
                 val x = parts[0].toFloatOrNull() ?: return false
-                val y = parts[1].toFloatOrNull() ?: return null
+                val y = parts[1].toFloatOrNull() ?: return false
                 FridayAccessibilityService.tap(x, y)
             }
             else -> false
