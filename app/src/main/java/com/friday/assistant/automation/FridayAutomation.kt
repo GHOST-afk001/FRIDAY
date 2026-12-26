@@ -14,45 +14,45 @@ object FridayAutomation {
     fun clickSend(): Boolean = FridayAccessibilityService.clickText("Send") || FridayAccessibilityService.clickText("भेजें") || FridayAccessibilityService.clickDescription("Send")
 
     fun replyToWhatsApp(message: String): Boolean = FridayAccessibilityService.replyToWhatsApp(message)
-    fun tryExecute(input: String): String? {
-        if (!FridayAccessibilityService.isConnected()) return null
+    fun tryExecute(input: String): Boolean {
+        if (!FridayAccessibilityService.isConnected()) return false
         val text = input.trim()
         val lower = text.lowercase()
         return when {
             lower == "go home" || lower == "home" || lower == "ghar jao" ->
-                if (FridayAccessibilityService.goHome()) "Home screen opened." else "I couldn't go home."
+                FridayAccessibilityService.goHome()
             lower == "go back" || lower == "back" || lower == "peeche jao" ->
-                if (FridayAccessibilityService.goBack()) "Went back." else "I couldn't go back."
+                FridayAccessibilityService.goBack()
             lower == "open recents" || lower == "recent apps" ->
-                if (FridayAccessibilityService.openRecents()) "Recent apps opened." else "I couldn't open recent apps."
+                FridayAccessibilityService.openRecents()
             lower == "open notifications" || lower == "notifications kholo" ->
-                if (FridayAccessibilityService.openNotifications()) "Notifications opened." else "I couldn't open notifications."
+                FridayAccessibilityService.openNotifications()
             lower.startsWith("click ") -> {
                 val target = text.substringAfter("click ", "").trim()
-                if (target.isBlank()) return null
-                if (FridayAccessibilityService.clickText(target)) "Clicked $target." else "I couldn't find a visible control named $target."
+                if (target.isBlank()) return false
+                FridayAccessibilityService.clickText(target)
             }
             lower.startsWith("type ") || lower.startsWith("text ") -> {
                 val value = text.substringAfter(' ').trim()
-                if (value.isBlank()) return null
-                if (FridayAccessibilityService.typeText(value)) "Typed the requested text." else "I couldn't find an editable field."
+                if (value.isBlank()) return false
+                FridayAccessibilityService.typeText(value)
             }
             lower == "scroll up" || lower == "upar scroll karo" ->
-                if (FridayAccessibilityService.scroll("up")) "Scrolled up." else "I couldn't scroll the current screen."
+                FridayAccessibilityService.scroll("up")
             lower == "scroll down" || lower == "neeche scroll karo" ->
-                if (FridayAccessibilityService.scroll("down")) "Scrolled down." else "I couldn't scroll the current screen."
+                FridayAccessibilityService.scroll("down")
             lower == "swipe up" ->
-                if (FridayAccessibilityService.swipe("up")) "Swiped up." else "I couldn't perform that swipe."
+                FridayAccessibilityService.swipe("up")
             lower == "swipe down" ->
-                if (FridayAccessibilityService.swipe("down")) "Swiped down." else "I couldn't perform that swipe."
+                FridayAccessibilityService.swipe("down")
             lower.startsWith("tap ") -> {
                 val parts = text.substringAfter("tap ").trim().split(Regex("\\s+"))
-                if (parts.size != 2) return null
-                val x = parts[0].toFloatOrNull() ?: return null
+                if (parts.size != 2) return false
+                val x = parts[0].toFloatOrNull() ?: return false
                 val y = parts[1].toFloatOrNull() ?: return null
-                if (FridayAccessibilityService.tap(x, y)) "Tapped the requested screen position." else "I couldn't perform that tap."
+                FridayAccessibilityService.tap(x, y)
             }
-            else -> null
+            else -> false
         }
     }
 }
