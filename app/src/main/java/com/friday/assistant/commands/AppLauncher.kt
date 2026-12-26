@@ -101,9 +101,9 @@ class AppLauncher(private val context: Context) {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val down = android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, keyCode)
         val up = android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, keyCode)
-        audio.dispatchMediaKeyEvent(down)
-        audio.dispatchMediaKeyEvent(up)
-        return true
+        val downAccepted = audio.dispatchMediaKeyEvent(down)
+        val upAccepted = audio.dispatchMediaKeyEvent(up)
+        return downAccepted || upAccepted
     }
 
     private fun openCalendar(): Boolean = start(Intent(Intent.ACTION_VIEW).apply { data = CalendarContract.CONTENT_URI })
@@ -118,9 +118,9 @@ class AppLauncher(private val context: Context) {
                 return false
             }
             val brightness = (value * 255 / 100).coerceIn(0, 255)
-            Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, brightness)
-            Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-            true
+            val modeUpdated = Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+            val brightnessUpdated = Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, brightness)
+            modeUpdated && brightnessUpdated
         } catch (_: Throwable) { false }
     }
 
