@@ -433,7 +433,7 @@ class FridayAgent(context: Context) {
             for (command in commands) {
                 val result = local.process(command)
                 val action = result.action
-                if (result.needsConfirmation && (action == null || FridaySafetyPolicy.requiresConfirmation(action))) {
+                if (action != null && FridaySafetyPolicy.requiresConfirmation(action)) {
                     return "Boss, routine $name step ${completed + 1} par confirmation required hai: ${result.text}"
                 }
                 if (action == null) continue
